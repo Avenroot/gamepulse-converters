@@ -2,9 +2,6 @@
 
 Convert seasons from other baseball sims into [Game Pulse](https://firesidexp.com) import files.
 
-> **Status: early scaffold.** The repository layout and documentation are in place; the
-> first converter (Digital Diamond Baseball) is in development. Nothing here is runnable yet.
-
 ## What this is
 
 Game Pulse can import a completed game from a CSV file (see *Single-Game CSV Import Format*
@@ -19,29 +16,56 @@ feeds the same shared *emitter* that writes the Game Pulse files. Supporting a n
 means adding one adapter file, not changing the converter. See
 [docs/writing-a-converter.md](docs/writing-a-converter.md).
 
-## How it will be used
+## Usage
+
+Requires Python 3.9 or newer; nothing else to install.
 
 ```
-python -m gamepulse_convert "C:\path\to\2001 Season Replay.db" --out converted\
+python -m gamepulse_convert "C:\path\to\2001 Season Replay.db" --out converted
 ```
 
-- Python standard library only — install Python, run one command
-- Reads the source sim's data **read-only**; never touches a Game Pulse database
-- Writes one Game Pulse CSV per played game, plus a summary of anything skipped and why
+- Reads the Digital Diamond database **read-only**; never touches a Game Pulse database
+- Writes one Game Pulse CSV per played game, named `2001-04-03_NYN_at_ATL_0.csv`
+  (date, visitors, home team, game number)
+- Prints a summary: games converted, games skipped and why, and the team abbreviations
+  written
+- Exits `0` when every played game converted, `1` when any was skipped, `2` when the
+  database couldn't be read
+
+The files carry no Game Pulse ids. Game Pulse 1.1.3 and later match each file to its
+scheduled game by date, teams and game number.
+
+### Team abbreviations
+
+Each team abbreviation written must be the abbreviation of a team in the Game Pulse
+project. Game Pulse's historical teams follow the Lahman convention (`ML4` for the 1981
+Brewers, `CAL` for the California Angels), and Digital Diamond's usually match. When one
+doesn't, map it:
+
+```
+python -m gamepulse_convert "2001 Season Replay.db" --out converted --team-map LAA=ANA
+```
+
+Repeat `--team-map` for more teams. A 2001 Digital Diamond database, for example, calls the
+Anaheim Angels `LAA`, where the Lahman convention uses `ANA`.
 
 ## Scope
 
 - Targets Game Pulse **Historical Replay** and **BGC** projects of the **same season** as
   the source — both sides describe the same real players and schedule
-- Converts **box-score history**: linescores, batting, pitching, fielding, substitutions,
-  decisions. Rosters, rotations, injuries, and transactions do not come across
+- Converts **box-score history**: line scores, batting, pitching, fielding, substitutions,
+  decisions and player of the game. Rosters, rotations, injuries, and transactions do not
+  come across
 - Player identity travels as Retrosheet IDs; Game Pulse resolves them on import
+- Not carried, because Digital Diamond's per-game stat tables don't hold them: hits and
+  errors per inning, runners left in scoring position, inherited runners, and the sacrifices
+  and double plays each pitcher allowed. Play-by-play is not converted
 
-## Planned layout
+## Layout
 
 ```
 gamepulse_convert/
-    model.py           the neutral intermediate shape adapters produce
+    model.py           the neutral intermediate shape, and the box-score rules every game must pass
     emitter.py         intermediate -> Game Pulse CSV (the only writer)
     cli.py             command-line entry point
     adapters/
@@ -50,6 +74,16 @@ docs/
     writing-a-converter.md
 tests/
 ```
+
+## Development
+
+```
+python -m unittest
+```
+
+Tests use synthetic data only. To also convert and reconcile real Digital Diamond databases
+on your own machine, name them in `GAMEPULSE_CONVERTER_CORPUS` (separated by `;` on Windows,
+`:` elsewhere) and run `python -m unittest tests.test_corpus`.
 
 ## Contributing
 
