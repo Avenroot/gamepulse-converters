@@ -2,6 +2,9 @@
 
 Convert seasons from other baseball sims into [Game Pulse](https://firesidexp.com) import files.
 
+**Digital Diamond players:** follow the [step-by-step guide](docs/digital-diamond-guide.md).
+No programming needed.
+
 ## What this is
 
 Game Pulse can import a completed game from a CSV file (see *Single-Game CSV Import Format*
